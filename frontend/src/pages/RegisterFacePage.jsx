@@ -1,23 +1,12 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sidebar } from "../components/layout/Sidebar";
 import { Header } from "../components/layout/Header";
 import { Card } from "../components/common/Card";
-import { Button } from "../components/common/Button";
-import { useWebcam } from "../hooks/useWebcam";
-import { authApi } from "../api/client";
 import { useAuth } from "../contexts/AuthContext";
+import FaceCaptureComponent from "../components/FaceCaptureComponent";
 
 export function RegisterFacePage() {
-  const videoRef = useRef(null);
-  const {
-    start,
-    stop,
-    captureBase64,
-    error: webcamError,
-    ready,
-  } = useWebcam(videoRef);
-  const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -26,80 +15,110 @@ export function RegisterFacePage() {
   useEffect(() => {
     if (user?.faceRegistered) {
       navigate("/student");
-      return;
     }
-    start();
-    return () => stop();
   }, [user?.faceRegistered, navigate]);
 
-  const handleCapture = async () => {
-    setError("");
-    setLoading(true);
-    try {
-      const base64 = await captureBase64();
-      if (!base64) {
-        setError("Could not capture image");
-        setLoading(false);
-        return;
-      }
-      await authApi.registerFaceBase64(base64);
-      setSuccess(true);
-      updateUser({ ...user, faceRegistered: true });
-      setTimeout(() => navigate("/student"), 2000);
-    } catch (err) {
-      setError(err.response?.data?.error || "Registration failed");
-    } finally {
-      setLoading(false);
-    }
+  const handleComplete = (data) => {
+    console.log("Registration completed:", data);
+    setSuccess(true);
+    updateUser({ ...user, faceRegistered: true });
+    setTimeout(() => navigate("/student"), 2500);
+  };
+
+  const handleError = (err) => {
+    console.error("Registration error:", err);
+    const errorMessage = err.response?.data?.error || 
+                        err.message || 
+                        "Registration failed. Please try again.";
+    setError(errorMessage);
   };
 
   if (user?.faceRegistered) return null;
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900">
       <Sidebar />
       <main className="flex-1 flex flex-col">
-        <Header title="Register Face" subtitle="Capture once for attendance" />
-        <div className="p-6 flex-1 flex items-center justify-center">
-          <Card className="max-w-lg w-full">
+        <Header 
+          title="Register Your Face" 
+          subtitle="We'll capture 50 images for accurate recognition" 
+        />
+        <div className="p-6 flex-1">
+          <Card className="max-w-4xl mx-auto">
             {success ? (
-              <div className="text-center py-8">
-                <p className="text-green-600 font-semibold text-lg">
-                  Face registered successfully
+              <div className="text-center py-12">
+                <div className="mb-6">
+                  <div className="w-20 h-20 mx-auto bg-gradient-to-r from-green-400 to-green-600 rounded-full flex items-center justify-center">
+                    <svg
+                      className="w-12 h-12 text-white"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={3}
+                        d="M5 13l4 4L19 7"
+                      />
+                    </svg>
+                  </div>
+                </div>
+                <h2 className="text-2xl font-bold text-white mb-2">
+                  Registration Successful!
+                </h2>
+                <p className="text-gray-400">
+                  Your face has been registered. Redirecting to dashboard...
                 </p>
-                <p className="text-gray-500 mt-2">Redirecting...</p>
               </div>
             ) : (
               <>
-                <p className="text-sm text-gray-600 mb-4">
-                  Position your face in the frame and click Capture.
-                </p>
-                <div
-                  className="relative rounded-lg overflow-hidden bg-black mb-4"
-                  style={{ aspectRatio: "4/3" }}
-                >
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className="w-full h-full object-cover"
-                    style={{ transform: "scaleX(-1)" }}
-                  />
-                  {webcamError && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-white">
-                      <p>{webcamError}</p>
-                    </div>
-                  )}
+                <div className="mb-6">
+                  <h3 className="text-xl font-semibold text-white mb-4">
+                    Face Registration Instructions
+                  </h3>
+                  <div className="bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/30 rounded-lg p-4">
+                    <ul className="space-y-2 text-sm text-gray-300">
+                      <li className="flex items-start">
+                        <span className="text-green-400 mr-3 text-lg">✓</span>
+                        <span>Position your face in the center of the frame</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-green-400 mr-3 text-lg">✓</span>
+                        <span>Ensure good lighting - avoid shadows on your face</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-green-400 mr-3 text-lg">✓</span>
+                        <span>Remove hats, glasses, or face coverings</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-green-400 mr-3 text-lg">✓</span>
+                        <span>Move your head slightly during capture for variety</span>
+                      </li>
+                      <li className="flex items-start">
+                        <span className="text-green-400 mr-3 text-lg">✓</span>
+                        <span>50 images will be captured automatically</span>
+                      </li>
+                    </ul>
+                  </div>
                 </div>
-                {error && <p className="text-red-600 text-sm mb-2">{error}</p>}
-                <Button
-                  onClick={handleCapture}
-                  disabled={loading || !ready}
-                  className="w-full"
-                >
-                  {loading ? "Registering..." : "Capture & Register"}
-                </Button>
+
+                {error && (
+                  <div className="mb-4 p-4 bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg">
+                    <div className="flex items-center">
+                      <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      </svg>
+                      {error}
+                    </div>
+                  </div>
+                )}
+
+                <FaceCaptureComponent
+                  numImages={50}
+                  onComplete={handleComplete}
+                  onError={handleError}
+                />
               </>
             )}
           </Card>

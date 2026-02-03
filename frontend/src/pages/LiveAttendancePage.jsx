@@ -6,6 +6,7 @@ import { Card } from "../components/common/Card";
 import { Button } from "../components/common/Button";
 import { WebcamFeed } from "../components/webcam/WebcamFeed";
 import { FaceOverlay } from "../components/webcam/FaceOverlay";
+
 import { LiveCount } from "../components/webcam/LiveCount";
 import { useWebcam } from "../hooks/useWebcam";
 import { facultyApi } from "../api/client";
@@ -64,17 +65,7 @@ export function LiveAttendancePage() {
     const base64 = await captureBase64();
     if (!base64) return;
     setScanning(true);
-    setOverlayFaces((prev) => [
-      ...prev.filter((f) => f.status !== STATUS_RECOGNIZING),
-      {
-        name: "...",
-        status: STATUS_RECOGNIZING,
-        x: 100,
-        y: 100,
-        width: 120,
-        height: 150,
-      },
-    ]);
+    // Removed placeholder box push - waiting for API result instead
     try {
       const { data } = await faceApi.verifyPayload({
         image: base64,
@@ -90,15 +81,46 @@ export function LiveAttendancePage() {
           : data.attendanceMarked
           ? STATUS_MARKED
           : STATUS_RECOGNIZING;
+        
+        // Calculate scaling factors
+        const videoEl = videoRef.current;
+        let finalBox = { x: 100, y: 100, w: 120, h: 150 };
+        
+        if (data.bbox && videoEl) {
+          const { x, y, w, h } = data.bbox;
+          // Capture resolution is usually videoWidth/Height
+          const captureW = videoEl.videoWidth || 640;
+          const captureH = videoEl.videoHeight || 480;
+          // Display resolution
+          const displayW = videoEl.clientWidth || 640;
+          const displayH = videoEl.clientHeight || 480;
+          
+          const scaleX = displayW / captureW;
+          const scaleY = displayH / captureH;
+          
+          // Mirroring: Flip X coordinate
+          // If face x is at 100 in 640 width (from left)
+          // on mirrored screen it should be at: displayW - (100 * scaleX) - (w * scaleX)
+          const scaledW = w * scaleX;
+          const scaledH = h * scaleY;
+          const scaledX = displayW - (x * scaleX) - scaledW;
+          const scaledY = y * scaleY;
+          
+          finalBox = { x: scaledX, y: scaledY, w: scaledW, h: scaledH };
+        }
+          
         setOverlayFaces((prev) => [
           ...prev,
           {
             name: data.user.name,
+            id: data.user.rollNo,
+            id: data.user.rollNo, // Add Roll No
             status,
-            x: 100,
-            y: 100,
-            width: 120,
-            height: 150,
+            emotion: data.emotion,
+            x: finalBox.x,
+            y: finalBox.y,
+            width: finalBox.w,
+            height: finalBox.h,
           },
         ]);
         if (data.attendanceMarked) {
@@ -113,15 +135,38 @@ export function LiveAttendancePage() {
           3000
         );
       } else {
+        // Calculate scaling factors for unknown face
+        const videoEl = videoRef.current;
+        let finalBox = { x: 100, y: 100, w: 120, h: 150 };
+        
+        if (data.bbox && videoEl) {
+          const { x, y, w, h } = data.bbox;
+          const captureW = videoEl.videoWidth || 640;
+          const captureH = videoEl.videoHeight || 480;
+          const displayW = videoEl.clientWidth || 640;
+          const displayH = videoEl.clientHeight || 480;
+          
+          const scaleX = displayW / captureW;
+          const scaleY = displayH / captureH;
+          
+          const scaledW = w * scaleX;
+          const scaledH = h * scaleY;
+          const scaledX = displayW - (x * scaleX) - scaledW;
+          const scaledY = y * scaleY;
+          
+          finalBox = { x: scaledX, y: scaledY, w: scaledW, h: scaledH };
+        }
+        
         setOverlayFaces((prev) => [
           ...prev,
           {
             name: "Unknown",
+            emotion: data.emotion,
             status: STATUS_UNKNOWN,
-            x: 100,
-            y: 100,
-            width: 120,
-            height: 150,
+            x: finalBox.x,
+            y: finalBox.y,
+            width: finalBox.w,
+            height: finalBox.h,
           },
         ]);
         setTimeout(
@@ -140,18 +185,19 @@ export function LiveAttendancePage() {
   }, [sessionId, captureBase64, scanning, ended]);
 
   useEffect(() => {
-    if (!ready || !sessionId || ended) return;
+    if (!ready || !sessionId || ended || session?.mode === "mobile") return;
     intervalRef.current = setInterval(scanFrame, SCAN_INTERVAL_MS);
     return () => clearInterval(intervalRef.current);
-  }, [ready, sessionId, ended, scanFrame]);
+  }, [ready, sessionId, ended, scanFrame, session?.mode]);
 
   useEffect(() => {
+    if (session?.mode === "mobile") return;
     start();
     return () => {
       stop();
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [sessionId]);
+  }, [sessionId, session?.mode]);
 
   const handleEndSession = async () => {
     if (!confirm("End this session?")) return;
@@ -182,20 +228,38 @@ export function LiveAttendancePage() {
           <div className="flex-1 flex flex-col">
             <Card className="relative overflow-hidden p-0">
               <div className="relative w-full" style={{ aspectRatio: "4/3" }}>
-                <WebcamFeed
-                  videoRef={videoRef}
-                  className="absolute inset-0 w-full h-full"
-                />
-                <FaceOverlay faces={overlayFaces} />
-                {webcamError && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-white">
-                    <p>{webcamError}</p>
+                {session?.mode === "mobile" ? (
+                  <div className="absolute inset-0 bg-gray-900 flex flex-col items-center justify-center text-white p-6 text-center">
+                    <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center mb-4 animate-pulse">
+                      <span className="text-2xl">📱</span>
+                    </div>
+                    <h3 className="text-xl font-bold mb-2">Mobile + GPS Mode Active</h3>
+                    <p className="text-gray-300 max-w-xs">
+                      Students can mark attendance using their mobile devices within the designated area.
+                    </p>
+                    <div className="mt-4 text-sm text-gray-400">
+                      Monitoring live updates...
+                    </div>
                   </div>
-                )}
-                {!ready && !webcamError && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white">
-                    <p>Starting camera...</p>
-                  </div>
+                ) : (
+                  <>
+                    <WebcamFeed
+                      videoRef={videoRef}
+                      className="absolute inset-0 w-full h-full"
+                    />
+                    <FaceOverlay faces={overlayFaces} />
+
+                    {webcamError && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-white">
+                        <p>{webcamError}</p>
+                      </div>
+                    )}
+                    {!ready && !webcamError && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-white">
+                        <p>Starting camera...</p>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
               <div className="absolute top-2 left-2 bg-black/60 text-white px-2 py-1 rounded text-sm">

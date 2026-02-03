@@ -14,7 +14,7 @@ export function WebcamFeed({ videoRef, onReady, className = "" }) {
         autoPlay
         playsInline
         muted
-        className="w-full h-full object-cover"
+        className="w-full h-full object-fill"
         style={{ transform: "scaleX(-1)" }}
       />
     </div>

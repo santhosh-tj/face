@@ -26,7 +26,7 @@ api.interceptors.response.use(
       window.location.href = "/login";
     }
     return Promise.reject(err);
-  }
+  },
 );
 
 export const authApi = {
@@ -34,6 +34,11 @@ export const authApi = {
   registerFace: (formData) => api.post("/auth/register-face", formData),
   registerFaceBase64: (base64) =>
     api.post("/auth/register-face", { image: base64 }),
+  registerFaceBatch: (images, studentId) =>
+    api.post("/face/register-batch", {
+      images,
+      student_id: studentId,
+    }),
 };
 
 export const adminApi = {

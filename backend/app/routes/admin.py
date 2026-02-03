@@ -182,7 +182,7 @@ def delete_student(student_id):
 
 
 @bp.route("/settings", methods=["GET"])
-@require_auth(roles=["admin"])
+@require_auth(roles=["admin", "faculty"])
 def get_settings():
     db = get_mongo()
     doc = _settings_collection(db).find_one({"key": "global"})

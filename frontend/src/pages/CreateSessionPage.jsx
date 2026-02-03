@@ -32,8 +32,13 @@ export function CreateSessionPage() {
     try {
       const payload = { class: classVal, subject, mode };
       if (mode === "mobile") {
+        if (!window.sessionLocation) {
+          setError("Please define session location first");
+          setLoading(false);
+          return;
+        }
         payload.gpsRadius = gpsRadius;
-        payload.gpsLocation = { lat: 0, lng: 0 };
+        payload.gpsLocation = window.sessionLocation;
       }
       const { data } = await facultyApi.createSession(payload);
       navigate(`/faculty/live/${data.session.sessionId}`);
@@ -102,6 +107,7 @@ export function CreateSessionPage() {
                     <span>Mobile + GPS</span>
                   </label>
                 </div>
+
                 {!mobileEnabled && (
                   <p className="text-xs text-amber-600 mt-1">
                     Mobile + GPS is disabled by admin.
@@ -109,10 +115,49 @@ export function CreateSessionPage() {
                 )}
               </div>
               {mode === "mobile" && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Radius (meters)
-                  </label>
+                <div className="space-y-3 p-3 bg-gray-50 rounded border">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Session Location
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <Button 
+                        type="button" 
+                        variant="secondary" 
+                        size="sm"
+                        onClick={() => {
+                          if (!navigator.geolocation) {
+                            alert("Geolocation is not supported by your browser");
+                            return;
+                          }
+                          setLoading(true);
+                          navigator.geolocation.getCurrentPosition(
+                            (pos) => {
+                              window.sessionLocation = {
+                                lat: pos.coords.latitude,
+                                lng: pos.coords.longitude
+                              };
+                              alert(`Location captured: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`);
+                              setLoading(false);
+                            },
+                            (err) => {
+                              alert("Error getting location: " + err.message);
+                              setLoading(false);
+                            }
+                          );
+                        }}
+                      >
+                        📍 Set Current Location
+                      </Button>
+                      <span className="text-xs text-gray-500">
+                        {window.sessionLocation ? "Location Set ✅" : "Required"}
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Allowed Radius (meters)
+                    </label>
                   <input
                     type="range"
                     min="30"
@@ -122,6 +167,7 @@ export function CreateSessionPage() {
                     className="w-full"
                   />
                   <span className="text-sm text-gray-500">{gpsRadius}m</span>
+                  </div>
                 </div>
               )}
               {error && <p className="text-sm text-red-600">{error}</p>}

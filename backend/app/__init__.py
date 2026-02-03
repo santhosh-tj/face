@@ -12,7 +12,7 @@ def create_app():
     db = get_mongo()
     app.db = db
 
-    from app.routes import auth, admin, faculty, student, sessions, attendance, face
+    from app.routes import auth, admin, faculty, student, sessions, attendance, face, recognize
     app.register_blueprint(auth.bp, url_prefix="/api/auth")
     app.register_blueprint(admin.bp, url_prefix="/api/admin")
     app.register_blueprint(faculty.bp, url_prefix="/api/faculty")
@@ -20,5 +20,6 @@ def create_app():
     app.register_blueprint(sessions.bp, url_prefix="/api/sessions")
     app.register_blueprint(attendance.bp, url_prefix="/api/attendance")
     app.register_blueprint(face.bp, url_prefix="/api/face")
+    app.register_blueprint(recognize.bp)  # No prefix, defined in blueprint
 
     return app
