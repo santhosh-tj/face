@@ -189,42 +189,89 @@ def complete_registration():
         if len(image_files) == 0:
             return jsonify({"error": "No images saved"}), 500
         
-        # TEMPORARY: Skip embedding generation to prevent crashes
-        # Images are saved, we'll generate embeddings separately or use a lighter model
-        print(f"[INFO] Skipping embedding generation (will use lighter approach for recognition)")
-        print(f"[INFO] Marking user as registered with {len(image_files)} captured images...")
+        # Generate FaceNet512 embeddings
+        print(f"[INFO] Generating FaceNet512 embeddings from {len(image_files)} images...")
         
-        # Save to MongoDB without embeddings for now
+        from deepface import DeepFace
+        embeddings_generated = []
+        failed_count = 0
+        
+        # Process images in batches to avoid memory issues
+        # Use only first 10 images for faster processing and better performance
+        images_to_process = image_files[:min(10, len(image_files))]
+        
+        for idx, img_path in enumerate(images_to_process):
+            try:
+                print(f"[INFO] Processing image {idx + 1}/{len(images_to_process)}...")
+                
+                # Generate embedding using FaceNet512
+                embedding_obj = DeepFace.represent(
+                    img_path=str(img_path),
+                    model_name="Facenet512",
+                    enforce_detection=False
+                )
+                
+                if isinstance(embedding_obj, list):
+                    embedding = embedding_obj[0]["embedding"]
+                else:
+                    embedding = embedding_obj["embedding"]
+                
+                embeddings_generated.append(embedding)
+                
+            except Exception as e:
+                print(f"[WARN] Failed to generate embedding for {img_path}: {str(e)}")
+                failed_count += 1
+                continue
+        
+        if len(embeddings_generated) == 0:
+            return jsonify({"error": "Failed to generate any embeddings. Please try again."}), 500
+        
+        print(f"[INFO] Successfully generated {len(embeddings_generated)} embeddings")
+        
+        # Use the first embedding as the primary encoding
+        primary_embedding = embeddings_generated[0]
+        
+        # Save to MongoDB
         db = get_mongo()
         from bson import ObjectId
-        
-        # Dummy embedding to satisfy schema
-        dummy_embedding = [0.0] * 512
         
         User.collection(db).update_one(
             {"_id": ObjectId(user_id)},
             {"$set": {
                 "faceRegistered": True,
-                "faceEncoding": dummy_embedding,
-                "faceEmbeddings": [],  # Will populate later
+                "faceEncoding": primary_embedding,
+                "faceEmbeddings": embeddings_generated,
                 "faceRegisteredAt": datetime.utcnow(),
                 "numFaceImages": len(image_files),
-                "faceImagesPath": str(dataset_dir)  # Store path for later processing
+                "numEmbeddings": len(embeddings_generated)
             }}
         )
         
         print(f"[INFO] ✓ Face registration completed successfully for user {user_id}")
         
+        # Reload the face recognition database
+        try:
+            from app.services.face_recognition_simple import get_recognizer
+            recognizer = get_recognizer()
+            recognizer.load_model_and_embeddings()
+            print("[INFO] ✓ Face database reloaded")
+        except Exception as e:
+            print(f"[WARN] Failed to reload face database: {str(e)}")
+        
         # Clean up session
         del registration_sessions[session_id]
         
+        success_rate = (len(embeddings_generated) / len(images_to_process)) * 100
+        
         return jsonify({
             "success": True,
-            "message": "Face registration completed successfully (images captured)",
+            "message": "Face registration completed successfully",
             "stats": {
                 "images_captured": len(image_files),
-                "embeddings_generated": 0,  # Will generate separately
-                "success_rate": "100.0%"
+                "images_processed": len(images_to_process),
+                "embeddings_generated": len(embeddings_generated),
+                "failed": failed_count,
+                "success_rate": f"{success_rate:.1f}%"
             }
         })
         

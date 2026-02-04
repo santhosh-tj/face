@@ -114,7 +114,7 @@ export function LiveAttendancePage() {
           {
             name: data.user.name,
             id: data.user.rollNo,
-            id: data.user.rollNo, // Add Roll No
+            // id: data.user.rollNo, // Add Roll No
             status,
             emotion: data.emotion,
             x: finalBox.x,
