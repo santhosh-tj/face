@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Sphere, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
-export function FaceGrid({ scanning = false, onScanComplete }) {
+export function FaceGrid({ scanning = false, success = false, onScanComplete }) {
   const meshRef = useRef();
   const scanBeamRef = useRef();
 
@@ -26,13 +26,15 @@ export function FaceGrid({ scanning = false, onScanComplete }) {
     }
   });
 
+  const mainColor = success ? "#4ade80" : "#00f2ff"; // Green on success, Cyan default
+
   return (
     <group>
       {/* The Face/Head Mesh - Abstracted as a tech sphere */}
       <mesh ref={meshRef}>
         <icosahedronGeometry args={[1.2, 2]} />
         <meshBasicMaterial 
-            color="#00f2ff" // Cyan/Cyber color
+            color={mainColor} 
             wireframe 
             transparent 
             opacity={0.3} 

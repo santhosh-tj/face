@@ -12,4 +12,4 @@ with app.app_context():
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 5000))
     # Disable auto-reloader to prevent constant restarts from TensorFlow file changes
-    app.run(host="0.0.0.0", port=port, debug=app.config.get("DEBUG", False), use_reloader=False)
+    app.run(host="0.0.0.0", port=port, debug=app.config.get("DEBUG", False), use_reloader=True)

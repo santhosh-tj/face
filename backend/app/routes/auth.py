@@ -21,8 +21,16 @@ def login():
     if not user:
         return jsonify({"error": "Invalid credentials"}), 401
 
-    if not bcrypt.checkpw(password.encode("utf-8"), user["password"]):
-        return jsonify({"error": "Invalid credentials"}), 401
+    try:
+        # Ensure stored password is in bytes for bcrypt
+        stored_pw = user["password"]
+        if isinstance(stored_pw, str):
+             stored_pw = stored_pw.encode('utf-8')
+        
+        if not bcrypt.checkpw(password.encode("utf-8"), stored_pw):
+            return jsonify({"error": "Invalid credentials"}), 401
+    except Exception as e:
+        return jsonify({"error": "Authentication error"}), 500
 
     token = create_jwt_token(
         str(user["_id"]),

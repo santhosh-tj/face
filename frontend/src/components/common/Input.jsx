@@ -1,8 +1,8 @@
-export function Input({ label, error, icon, className = "", ...props }) {
+export function Input({ label, error, icon, className = "", labelClassName = "", inputClassName = "", ...props }) {
   return (
     <div className={className}>
       {label && (
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+        <label className={`block text-sm font-medium mb-2 ${labelClassName || 'text-gray-700 dark:text-gray-300'}`}>
           {label}
         </label>
       )}
@@ -25,6 +25,7 @@ export function Input({ label, error, icon, className = "", ...props }) {
             transition-all duration-200
             outline-none
             ${error ? 'border-danger-500 dark:border-danger-400 focus:border-danger-500 focus:ring-danger-500/20' : ''}
+            ${inputClassName}
           `}
           {...props}
         />
