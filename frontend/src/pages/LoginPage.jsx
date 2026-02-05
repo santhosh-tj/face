@@ -5,11 +5,14 @@ import { LoginForm } from "../components/auth/LoginForm";
 import { LoginScene3D } from "../components/login/LoginScene3D";
 import { WhiteModeScene } from "../components/login/WhiteModeScene";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "../contexts/ThemeContext";
 
 export function LoginPage() {
   const { user, loading } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [is3DComplete, setIs3DComplete] = useState(false);
-  const [isWhiteMode, setIsWhiteMode] = useState(false);
+  
+  const isWhiteMode = theme === 'light';
 
   if (loading) {
     return (
@@ -38,7 +41,7 @@ export function LoginPage() {
       
       {/* Theme Toggle Button */}
       <button 
-        onClick={() => setIsWhiteMode(!isWhiteMode)}
+        onClick={toggleTheme}
         className="absolute top-6 right-6 z-50 p-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all group"
       >
         {isWhiteMode ? (

@@ -19,6 +19,8 @@ scipy>=1.11.4,<1.12
 Pillow>=9.0.0,<10.1.0
 imageio==2.31.6
 mediapipe==0.10.9
+tf_keras>=2.16.0
+
 
 # =========================
 # Supabase Storage

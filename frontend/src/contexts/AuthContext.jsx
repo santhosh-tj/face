@@ -6,6 +6,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => localStorage.getItem("token"));
   const [loading, setLoading] = useState(true);
+  const [globalLoading, setGlobalLoading] = useState(false);
 
   useEffect(() => {
     const t = localStorage.getItem("token");
@@ -23,10 +24,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = (userData, tokenValue) => {
-    localStorage.setItem("token", tokenValue);
-    localStorage.setItem("user", JSON.stringify(userData));
-    setUser(userData);
-    setToken(tokenValue);
+    setGlobalLoading(true);
+    // Mimic initialization delay
+    setTimeout(() => {
+        localStorage.setItem("token", tokenValue);
+        localStorage.setItem("user", JSON.stringify(userData));
+        setUser(userData);
+        setToken(tokenValue);
+        setGlobalLoading(false);
+    }, 3500);
   };
 
   const logout = () => {
@@ -47,10 +53,12 @@ export function AuthProvider({ children }) {
         user,
         token,
         loading,
+        globalLoading,
         login,
         logout,
         updateUser,
         isAuthenticated: !!token,
+        setGlobalLoading
       }}
     >
       {children}

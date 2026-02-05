@@ -1,10 +1,10 @@
 import { useAuth } from "../../contexts/AuthContext";
 import { ThemeToggle } from "../common/ThemeToggle";
 
-export function Header({ title, subtitle }) {
+export function Header({ title, subtitle, className }) {
   const { user } = useAuth();
   return (
-    <header className="glass-strong border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 sticky top-0 z-40 backdrop-blur-xl">
+    <header className={`glass-strong border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 sticky top-0 z-40 backdrop-blur-xl ${className}`}>
       <div className="flex items-center justify-between">
         <div className="flex-1">
           <h1 className="text-2xl font-display font-bold text-gray-900 dark:text-white">

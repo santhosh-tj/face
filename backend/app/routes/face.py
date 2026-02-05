@@ -247,14 +247,14 @@ def complete_registration():
             }}
         )
         
-        print(f"[INFO] ✓ Face registration completed successfully for user {user_id}")
+        print(f"[INFO] Face registration completed successfully for user {user_id}")
         
         # Reload the face recognition database
         try:
             from app.services.face_recognition_simple import get_recognizer
             recognizer = get_recognizer()
             recognizer.load_model_and_embeddings()
-            print("[INFO] ✓ Face database reloaded")
+            print("[INFO] Face database reloaded")
         except Exception as e:
             print(f"[WARN] Failed to reload face database: {str(e)}")
         

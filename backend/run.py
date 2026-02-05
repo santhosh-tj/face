@@ -1,5 +1,8 @@
 import os
+import os
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
 from app import create_app
+
 from app.models.user import User
 
 app = create_app()
